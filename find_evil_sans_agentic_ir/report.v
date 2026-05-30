@@ -20,7 +20,7 @@ pub fn write_triage_outputs(result TriageResult, out_dir string) ! {
 		output_hashes:       []ArtifactHash{}
 	}
 	os.write_file(os.join_path(out_dir, 'evidence_manifest.json'), json.encode_pretty(manifest))!
-	output_hashes := hash_tree(out_dir)!
+	output_hashes := hash_tree(out_dir)!.filter(!it.path.ends_with('evidence_manifest.json'))
 	final_manifest := EvidenceManifest{
 		...manifest
 		output_hashes: output_hashes
