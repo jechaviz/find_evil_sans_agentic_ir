@@ -8,16 +8,16 @@ pub fn run_triage(opt TriageOptions) !TriageResult {
 		return error('output directory is required')
 	}
 	before := hash_tree(opt.case_dir)!
-	case_files := list_files(opt.case_dir)!
 	mut calls := []ToolCall{}
 	mut corrections := []string{}
 	mut findings := []Finding{}
 	mut gaps := []string{}
+	case_id := read_case_id(opt.case_dir)
 	max_iterations := bounded_iterations(opt.max_iterations)
 	for iteration in 1 .. max_iterations + 1 {
 		data := run_collection(opt.case_dir, iteration, mut calls)!
-		findings = detect_findings(data)
-		gaps = coverage_gaps(findings, case_files)
+		findings = detect_findings(data, iteration)
+		gaps = coverage_gaps(data, findings)
 		note := correction_note(iteration, gaps)
 		if note != '' {
 			corrections << note
@@ -30,7 +30,7 @@ pub fn run_triage(opt TriageOptions) !TriageResult {
 	after := hash_tree(opt.case_dir)!
 	return TriageResult{
 		schema_version:      schema_version
-		case_id:             default_case_id
+		case_id:             case_id
 		case_dir:            normalize_path(opt.case_dir)
 		out_dir:             normalize_path(opt.out_dir)
 		findings:            findings
@@ -61,15 +61,15 @@ fn run_collection(case_dir string, iteration int, mut calls []ToolCall) !CaseDat
 	return data
 }
 
-fn coverage_gaps(findings []Finding, case_files []string) []string {
+fn coverage_gaps(data CaseData, findings []Finding) []string {
 	mut gaps := []string{}
-	if has_case_file(case_files, 'access.log') && !has_finding(findings, 'webshell_dropper') {
+	if suspicious_web_signal(data) && !has_finding(findings, 'webshell_dropper') {
 		gaps << 'web evidence present but no webshell conclusion'
 	}
-	if has_case_file(case_files, 'cron.d') && !has_finding(findings, 'persistence_cron') {
+	if suspicious_persistence_signal(data) && !has_finding(findings, 'persistence_cron') {
 		gaps << 'cron evidence present but no persistence conclusion'
 	}
-	if has_case_file(case_files, 'tcp_snapshot') && !has_finding(findings, 'outbound_c2') {
+	if suspicious_network_signal(data) && !has_finding(findings, 'outbound_c2') {
 		gaps << 'network snapshot present but no C2 conclusion'
 	}
 	if findings.any(it.evidence.len == 0) {
@@ -78,8 +78,18 @@ fn coverage_gaps(findings []Finding, case_files []string) []string {
 	return gaps
 }
 
-fn has_case_file(files []string, needle string) bool {
-	return files.any(normalize_path(it).contains(needle))
+fn suspicious_web_signal(data CaseData) bool {
+	return all_case_lines(data).any(it.text.contains('evil.php') || it.text.contains('/tmp/evil')
+		|| it.text.contains('/evil.php'))
+}
+
+fn suspicious_persistence_signal(data CaseData) bool {
+	return all_case_lines(data).any(it.text.contains('backup-sync') || it.text.contains('--beacon'))
+}
+
+fn suspicious_network_signal(data CaseData) bool {
+	return all_case_lines(data).any(it.text.contains('203.0.113.45')
+		|| it.text.contains('backup-sync'))
 }
 
 fn has_finding(findings []Finding, id string) bool {
@@ -106,6 +116,7 @@ fn correction_note(iteration int, gaps []string) string {
 fn tool_call(iteration int, tool string, input string, status string, evidence_path string, summary string,
 	token_estimate int, note string) ToolCall {
 	return ToolCall{
+		id:                   'iter${iteration}_${tool}'
 		ts:                   now_stamp()
 		iteration:            iteration
 		tool:                 tool

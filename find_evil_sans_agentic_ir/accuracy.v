@@ -26,8 +26,8 @@ pub fn score_accuracy(case_dir string, run_dir string) !AccuracyReport {
 			unexpected << id
 		}
 	}
-	precision := pct(true_positive, true_positive + false_positive)
-	recall := pct(true_positive, true_positive + false_negative)
+	precision := precision_score(true_positive, false_positive, truth.expected_finding_ids.len)
+	recall := recall_score(true_positive, false_negative, truth.expected_finding_ids.len)
 	return AccuracyReport{
 		schema_version:         schema_version
 		case_id:                truth.case_id
@@ -84,6 +84,14 @@ fn read_ground_truth(case_dir string) !GroundTruth {
 	return json.decode(GroundTruth, os.read_file(path)!)!
 }
 
+fn read_case_id(case_dir string) string {
+	truth := read_ground_truth(case_dir) or { return default_case_id }
+	if truth.case_id == '' {
+		return default_case_id
+	}
+	return truth.case_id
+}
+
 fn read_triage_result(run_dir string) !TriageResult {
 	path := os.join_path(run_dir, 'report.json')
 	return json.decode(TriageResult, os.read_file(path)!)!
@@ -94,6 +102,20 @@ fn pct(numerator int, denominator int) f64 {
 		return 0
 	}
 	return f64(numerator) * 100.0 / f64(denominator)
+}
+
+fn precision_score(tp int, fp int, expected int) f64 {
+	if expected == 0 && fp == 0 {
+		return 100.0
+	}
+	return pct(tp, tp + fp)
+}
+
+fn recall_score(tp int, fn_count int, expected int) f64 {
+	if expected == 0 && fn_count == 0 {
+		return 100.0
+	}
+	return pct(tp, tp + fn_count)
 }
 
 fn f1(precision f64, recall f64) f64 {

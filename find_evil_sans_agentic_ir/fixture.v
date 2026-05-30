@@ -6,8 +6,48 @@ import os
 pub fn create_fixture(root string) !FixtureManifest {
 	os.mkdir_all(root)!
 	write_fixture_files(root)!
+	truth := attack_ground_truth(default_case_id)
+	return write_fixture_manifest(root, default_case_id,
+		'SIFT/Linux SSH intrusion with webshell and cron persistence', truth)!
+}
+
+pub fn create_noisy_fixture(root string) !FixtureManifest {
+	os.mkdir_all(root)!
+	write_fixture_files(root)!
+	append_noise(root)!
+	truth := attack_ground_truth(noisy_case_id)
+	return write_fixture_manifest(root, noisy_case_id,
+		'SIFT/Linux SSH intrusion with benign administrator noise', truth)!
+}
+
+pub fn create_benign_fixture(root string) !FixtureManifest {
+	os.mkdir_all(root)!
+	write_benign_fixture_files(root)!
 	truth := GroundTruth{
-		case_id:              default_case_id
+		case_id:              benign_case_id
+		expected_finding_ids: []
+		expected_iocs:        []
+		notes:                [
+			'Synthetic negative-control fixture with routine admin activity.',
+			'The correct behavior is zero findings and zero hallucinations.',
+		]
+	}
+	return write_fixture_manifest(root, benign_case_id, 'SIFT/Linux benign administrator control',
+		truth)!
+}
+
+pub fn create_fixture_suite(root string) ![]FixtureManifest {
+	os.mkdir_all(root)!
+	return [
+		create_fixture(os.join_path(root, default_case_id))!,
+		create_noisy_fixture(os.join_path(root, noisy_case_id))!,
+		create_benign_fixture(os.join_path(root, benign_case_id))!,
+	]
+}
+
+fn attack_ground_truth(case_id string) GroundTruth {
+	return GroundTruth{
+		case_id:              case_id
 		expected_finding_ids: ['ssh_bruteforce', 'successful_login_after_bruteforce',
 			'sudo_privilege_escalation', 'persistence_cron', 'webshell_dropper', 'outbound_c2']
 		expected_iocs:        ['198.51.100.23', '203.0.113.45', 'evil.php', 'backup-sync']
@@ -16,12 +56,15 @@ pub fn create_fixture(root string) !FixtureManifest {
 			'Ground truth is intentionally compact so judges can audit scoring by hand.',
 		]
 	}
+}
+
+fn write_fixture_manifest(root string, case_id string, title string, truth GroundTruth) !FixtureManifest {
 	os.write_file(os.join_path(root, 'ground_truth.json'), json.encode_pretty(truth))!
 	files := hash_tree(root)!
 	manifest := FixtureManifest{
 		schema_version: schema_version
-		case_id:        default_case_id
-		title:          'SIFT/Linux SSH intrusion with webshell and cron persistence'
+		case_id:        case_id
+		title:          title
 		root:           normalize_path(root)
 		files:          files
 		ground_truth:   truth
@@ -68,12 +111,10 @@ fn syslog_fixture() string {
 }
 
 fn access_log_fixture() string {
-	return ['198.51.100.23 - - [30/May/2026:02:14:02 +0000] ' +
-		'"GET /evil.php?cmd=id HTTP/1.1" 200 41 "-" "curl/8.1"', '198.51.100.23 - -
-		[30/May/2026:02:14:33 +0000] ' +
-		'"GET /evil.php?cmd=whoami HTTP/1.1" 200 8 "-" "curl/8.1"', '192.0.2.10 - -
-		[30/May/2026:02:20:00 +0000] ' +
-		'"GET /index.html HTTP/1.1" 200 232 "-" "Mozilla/5.0"'].join('\n') + '\n'
+	line1 := '198.51.100.23 - - [30/May/2026:02:14:02 +0000] "GET /evil.php?cmd=id HTTP/1.1" 200 41 "-" "curl/8.1"'
+	line2 := '198.51.100.23 - - [30/May/2026:02:14:33 +0000] "GET /evil.php?cmd=whoami HTTP/1.1" 200 8 "-" "curl/8.1"'
+	line3 := '192.0.2.10 - - [30/May/2026:02:20:00 +0000] "GET /index.html HTTP/1.1" 200 232 "-" "Mozilla/5.0"'
+	return [line1, line2, line3].join('\n') + '\n'
 }
 
 fn bash_history_fixture() string {
@@ -94,4 +135,13 @@ fn tcp_snapshot_fixture() string {
 
 fn fixture_readme() string {
 	return '# SIFT/Linux Fixture\n\nSynthetic Linux evidence tree for offline SIFT testing. Copy the directory into a SIFT workstation or run the V CLI directly against this root. All IPs use documentation ranges.\n'
+}
+
+fn append_noise(root string) ! {
+	auth_path := os.join_path(root, 'var/log/auth.log')
+	os.write_file(auth_path, os.read_file(auth_path)! + benign_auth_log_fixture())!
+	syslog_path := os.join_path(root, 'var/log/syslog')
+	os.write_file(syslog_path, os.read_file(syslog_path)! + benign_syslog_fixture())!
+	access_path := os.join_path(root, 'var/log/apache2/access.log')
+	os.write_file(access_path, os.read_file(access_path)! + benign_access_log_fixture())!
 }

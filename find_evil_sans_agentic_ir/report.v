@@ -46,10 +46,14 @@ pub fn triage_markdown(result TriageResult) string {
 		lines << '- Category: `${finding.category}`'
 		lines << '- Severity: `${finding.severity}`'
 		lines << '- Confidence: `${finding.confidence}%`'
+		lines << '- MITRE tactic: `${finding.mitre_tactic}`'
+		lines << '- Evidence tier: `${finding.evidence_tier}`'
 		lines << '- Summary: ${finding.summary}'
+		lines << '- Confidence rationale: ${finding.confidence_rationale}'
+		lines << '- IOCs: `${finding.iocs.map(it.value).join(', ')}`'
 		lines << '- Evidence refs: `${finding.evidence.len}`'
 		for ref in finding.evidence {
-			lines << '  - `${ref.path}:${ref.line}` sha256 `${ref.sha256}`'
+			lines << '  - `${ref.id}` from `${ref.tool_call_id}` at `${ref.path}:${ref.line}` sha256 `${ref.sha256}`'
 		}
 	}
 	lines << ''

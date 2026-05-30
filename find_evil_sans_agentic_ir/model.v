@@ -1,26 +1,41 @@
 module find_evil_sans_agentic_ir
 
-pub const schema_version = 'findevil.agentic_ir.v1'
+pub const schema_version = 'findevil.agentic_ir.v1.1'
 pub const default_case_id = 'sift-linux-ssh-webshell-001'
+pub const benign_case_id = 'sift-linux-benign-admin-001'
+pub const noisy_case_id = 'sift-linux-ssh-webshell-noisy-001'
 
 pub struct EvidenceRef {
 pub:
-	path    string
-	line    int
-	excerpt string
-	sha256  string
+	id           string
+	path         string
+	line         int
+	excerpt      string
+	sha256       string
+	tool_call_id string
 }
 
 pub struct Finding {
 pub:
-	id          string
-	title       string
-	category    string
-	severity    string
-	confidence  int
-	summary     string
-	evidence    []EvidenceRef
-	remediation []string
+	id                   string
+	title                string
+	category             string
+	severity             string
+	confidence           int
+	mitre_tactic         string
+	evidence_tier        string
+	summary              string
+	confidence_rationale string
+	iocs                 []IOC
+	evidence             []EvidenceRef
+	remediation          []string
+}
+
+pub struct IOC {
+pub:
+	value string
+	kind  string
+	role  string
 }
 
 pub struct TimelineEvent {
@@ -33,6 +48,7 @@ pub:
 
 pub struct ToolCall {
 pub:
+	id                   string
 	ts                   string
 	iteration            int
 	tool                 string
@@ -119,4 +135,37 @@ pub:
 	spoliation_detected    bool
 	missing_finding_ids    []string
 	unexpected_finding_ids []string
+}
+
+pub struct BenchmarkCaseReport {
+pub:
+	case_id        string
+	case_dir       string
+	run_dir        string
+	expected       int
+	true_positive  int
+	false_positive int
+	false_negative int
+	precision_pct  f64
+	recall_pct     f64
+	f1_pct         f64
+}
+
+pub struct BenchmarkReport {
+pub:
+	schema_version        string
+	cases                 []BenchmarkCaseReport
+	total_expected        int
+	total_true_positive   int
+	total_false_positive  int
+	total_false_negative  int
+	macro_precision_pct   f64
+	macro_recall_pct      f64
+	macro_f1_pct          f64
+	micro_precision_pct   f64
+	micro_recall_pct      f64
+	micro_f1_pct          f64
+	hallucinated_findings int
+	spoliation_cases      int
+	negative_control_pass bool
 }

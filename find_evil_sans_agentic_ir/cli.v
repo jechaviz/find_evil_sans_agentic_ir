@@ -10,8 +10,15 @@ pub fn run_cli(args []string) !int {
 	match args[0] {
 		'fixture' {
 			out := option_value(args, '--out', 'out/sift_linux_case')
-			manifest := create_fixture(out)!
+			kind := option_value(args, '--kind', 'attack')
+			manifest := create_fixture_by_kind(kind, out)!
 			println('fixture: ${manifest.root}')
+			return 0
+		}
+		'fixture-suite' {
+			out := option_value(args, '--out', 'out/fixture_suite')
+			manifests := create_fixture_suite(out)!
+			println('fixture-suite: ${out} (${manifests.len} cases)')
 			return 0
 		}
 		'triage' {
@@ -36,8 +43,19 @@ pub fn run_cli(args []string) !int {
 			println('accuracy: ${out}')
 			return 0
 		}
+		'benchmark' {
+			suite := option_value(args, '--suite', '')
+			out := option_value(args, '--out', 'out/benchmark')
+			max_iterations := option_value(args, '--max-iterations', '3').int()
+			run_benchmark_suite(suite, out, max_iterations)!
+			println('benchmark: ${out}')
+			return 0
+		}
 		'mcp-tools' {
 			return write_or_print(option_value(args, '--out', ''), mcp_tool_manifest_json())!
+		}
+		'mcp-stdio' {
+			return run_mcp_stdio()!
 		}
 		else {
 			return error('unknown command: ${args[0]}')
@@ -76,8 +94,20 @@ fn print_help() {
 	println('FIND EVIL SANS Agentic IR')
 	println('')
 	println('Commands:')
-	println('  fixture --out <case_dir>')
+	println('  fixture --out <case_dir> [--kind attack|noisy|benign]')
+	println('  fixture-suite --out <suite_dir>')
 	println('  triage --case <case_dir> --out <run_dir> [--max-iterations 3]')
 	println('  accuracy --case <case_dir> --run <run_dir> --out <accuracy.json>')
+	println('  benchmark --suite <suite_dir> --out <benchmark_dir> [--max-iterations 3]')
 	println('  mcp-tools [--out <mcp_tools.json>]')
+	println('  mcp-stdio')
+}
+
+fn create_fixture_by_kind(kind string, out string) !FixtureManifest {
+	match kind {
+		'attack' { return create_fixture(out)! }
+		'noisy' { return create_noisy_fixture(out)! }
+		'benign' { return create_benign_fixture(out)! }
+		else { return error('unknown fixture kind: ${kind}') }
+	}
 }

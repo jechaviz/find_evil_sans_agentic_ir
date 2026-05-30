@@ -27,3 +27,20 @@ fn test_fixture_triage_accuracy() {
 	assert report.hallucinated_findings == 0
 	assert !report.spoliation_detected
 }
+
+fn test_fixture_suite_negative_control() {
+	root := os.join_path(os.temp_dir(), 'findevil_suite_test')
+	run_dir := os.join_path(os.temp_dir(), 'findevil_suite_run')
+	os.rmdir_all(root) or {}
+	os.rmdir_all(run_dir) or {}
+	find_evil_sans_agentic_ir.create_fixture_suite(root) or { assert false }
+	report := find_evil_sans_agentic_ir.run_benchmark_suite(root, run_dir, 3) or {
+		assert false
+		return
+	}
+	assert report.cases.len == 3
+	assert report.total_false_positive == 0
+	assert report.total_false_negative == 0
+	assert report.negative_control_pass
+	assert report.spoliation_cases == 0
+}

@@ -72,11 +72,27 @@ fn all_case_lines(data CaseData) []LogLine {
 	return lines
 }
 
-fn evidence_from(line LogLine) EvidenceRef {
+fn evidence_from(line LogLine, iteration int) EvidenceRef {
 	return EvidenceRef{
-		path:    line.path
-		line:    line.line
-		excerpt: line.text
-		sha256:  line.hash
+		id:           evidence_id(line)
+		path:         line.path
+		line:         line.line
+		excerpt:      line.text
+		sha256:       line.hash
+		tool_call_id: producer_tool_call_id(line.path, iteration)
 	}
+}
+
+fn evidence_id(line LogLine) string {
+	return '${line.path.replace('/', '_').replace('.', '_')}_${line.line}'
+}
+
+fn producer_tool_call_id(path string, iteration int) string {
+	if path == 'var/log/auth.log' {
+		return 'iter${iteration}_parse_auth_log'
+	}
+	if path == 'var/log/syslog' {
+		return 'iter${iteration}_parse_syslog'
+	}
+	return 'iter${iteration}_parse_web_and_shell'
 }

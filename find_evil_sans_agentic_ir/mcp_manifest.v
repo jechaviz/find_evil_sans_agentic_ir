@@ -31,6 +31,12 @@ pub fn mcp_tool_manifest_json() string {
 			read_only:   true
 		},
 		McpToolSpec{
+			name:        'triage_case'
+			description: 'Run the self-correcting read-only forensic triage loop and write reports.'
+			inputs:      ['case_dir', 'out_dir', 'max_iterations']
+			read_only:   true
+		},
+		McpToolSpec{
 			name:        'score_accuracy'
 			description: 'Compare findings to fixture ground truth and emit precision/recall/F1.'
 			inputs:      ['case_dir', 'run_dir']
