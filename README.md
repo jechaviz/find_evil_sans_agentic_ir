@@ -15,3 +15,9 @@ v run . -- mcp-tools --out out\mcp_tools.json
 
 The agent never writes into the case directory. It hashes input evidence before
 and after each run and reports spoliation status in `evidence_manifest.json`.
+
+Contest evidence packet:
+
+```text
+https://github.com/jechaviz/find_evil_sans_agentic_ir_contest
+```
