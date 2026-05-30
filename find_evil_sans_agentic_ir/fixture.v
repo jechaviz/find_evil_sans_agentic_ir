@@ -68,14 +68,12 @@ fn syslog_fixture() string {
 }
 
 fn access_log_fixture() string {
-	return ['198.51.100.23 -
-		-
-		[30/May/2026:02:14:02 +0000] "GET /evil.php?cmd=id HTTP/1.1" 200 41 "-" "curl/8.1"', '198.51.100.23 -
-		-
-		[30/May/2026:02:14:33 +0000] "GET /evil.php?cmd=whoami HTTP/1.1" 200 8 "-" "curl/8.1"', '192.0.2.10 -
-		-
-		[30/May/2026:02:20:00 +0000] "GET /index.html HTTP/1.1" 200 232 "-" "Mozilla/5.0"'].join('\n') +
-		'\n'
+	return ['198.51.100.23 - - [30/May/2026:02:14:02 +0000] ' +
+		'"GET /evil.php?cmd=id HTTP/1.1" 200 41 "-" "curl/8.1"', '198.51.100.23 - -
+		[30/May/2026:02:14:33 +0000] ' +
+		'"GET /evil.php?cmd=whoami HTTP/1.1" 200 8 "-" "curl/8.1"', '192.0.2.10 - -
+		[30/May/2026:02:20:00 +0000] ' +
+		'"GET /index.html HTTP/1.1" 200 232 "-" "Mozilla/5.0"'].join('\n') + '\n'
 }
 
 fn bash_history_fixture() string {
