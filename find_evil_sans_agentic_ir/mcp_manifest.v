@@ -1,6 +1,6 @@
 module find_evil_sans_agentic_ir
 
-import json
+import vjson_scalar
 
 pub struct McpToolSpec {
 pub:
@@ -43,5 +43,5 @@ pub fn mcp_tool_manifest_json() string {
 			read_only:   true
 		},
 	]
-	return json.encode_pretty(tools)
+	return vjson_scalar.encode_pretty(tools)
 }

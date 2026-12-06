@@ -1,6 +1,6 @@
 module find_evil_sans_agentic_ir
 
-import json
+import vjson_scalar
 import os
 
 pub fn create_fixture(root string) !FixtureManifest {
@@ -59,7 +59,7 @@ fn attack_ground_truth(case_id string) GroundTruth {
 }
 
 fn write_fixture_manifest(root string, case_id string, title string, truth GroundTruth) !FixtureManifest {
-	os.write_file(os.join_path(root, 'ground_truth.json'), json.encode_pretty(truth))!
+	os.write_file(os.join_path(root, 'ground_truth.json'), vjson_scalar.encode_pretty(truth))!
 	files := hash_tree(root)!
 	manifest := FixtureManifest{
 		schema_version: schema_version
@@ -69,7 +69,7 @@ fn write_fixture_manifest(root string, case_id string, title string, truth Groun
 		files:          files
 		ground_truth:   truth
 	}
-	os.write_file(os.join_path(root, 'fixture_manifest.json'), json.encode_pretty(manifest))!
+	os.write_file(os.join_path(root, 'fixture_manifest.json'), vjson_scalar.encode_pretty(manifest))!
 	return manifest
 }
 

@@ -1,6 +1,7 @@
 module find_evil_sans_agentic_ir
 
-import json
+import json2
+import vjson_scalar
 import os
 
 struct RpcRequest {
@@ -21,7 +22,7 @@ pub fn run_mcp_stdio() !int {
 		if line == '' {
 			break
 		}
-		request := json.decode(RpcRequest, line) or {
+		request := json2.decode[RpcRequest](line) or {
 			println(rpc_error(0, -32700, 'parse error'))
 			continue
 		}
@@ -61,7 +62,7 @@ fn handle_tool_call(params map[string]string) !string {
 	match name {
 		'inventory_case' {
 			case_dir := params['case_dir'] or { return error('case_dir is required') }
-			return json.encode_pretty(hash_tree(case_dir)!)
+			return vjson_scalar.encode_pretty(hash_tree(case_dir)!)
 		}
 		'triage_case' {
 			case_dir := params['case_dir'] or { return error('case_dir is required') }
@@ -72,12 +73,12 @@ fn handle_tool_call(params map[string]string) !string {
 				max_iterations: (params['max_iterations'] or { '3' }).int()
 			})!
 			write_triage_outputs(result, out_dir)!
-			return json.encode_pretty(result)
+			return vjson_scalar.encode_pretty(result)
 		}
 		'score_accuracy' {
 			case_dir := params['case_dir'] or { return error('case_dir is required') }
 			run_dir := params['run_dir'] or { return error('run_dir is required') }
-			return json.encode_pretty(score_accuracy(case_dir, run_dir)!)
+			return vjson_scalar.encode_pretty(score_accuracy(case_dir, run_dir)!)
 		}
 		else {
 			return error('unknown tool: ${name}')

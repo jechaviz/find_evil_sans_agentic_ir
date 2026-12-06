@@ -1,6 +1,6 @@
 module find_evil_sans_agentic_ir
 
-import json
+import vjson_scalar
 import os
 
 pub fn run_benchmark_suite(suite_dir string, out_dir string, max_iterations int) !BenchmarkReport {
@@ -29,7 +29,7 @@ pub fn run_benchmark_suite(suite_dir string, out_dir string, max_iterations int)
 		}
 	}
 	report := summarize_benchmark(case_reports, hallucinations, spoliation_cases)
-	os.write_file(os.join_path(out_dir, 'benchmark.json'), json.encode_pretty(report))!
+	os.write_file(os.join_path(out_dir, 'benchmark.json'), vjson_scalar.encode_pretty(report))!
 	os.write_file(os.join_path(out_dir, 'benchmark.md'), benchmark_markdown(report))!
 	return report
 }

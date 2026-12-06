@@ -1,11 +1,11 @@
 module find_evil_sans_agentic_ir
 
-import json
+import vjson_scalar
 import os
 
 pub fn write_triage_outputs(result TriageResult, out_dir string) ! {
 	os.mkdir_all(out_dir)!
-	os.write_file(os.join_path(out_dir, 'report.json'), json.encode_pretty(result))!
+	os.write_file(os.join_path(out_dir, 'report.json'), vjson_scalar.encode_pretty(result))!
 	os.write_file(os.join_path(out_dir, 'report.md'), triage_markdown(result))!
 	os.write_file(os.join_path(out_dir, 'execution_log.jsonl'),
 		execution_log_jsonl(result.tool_calls))!
@@ -19,14 +19,14 @@ pub fn write_triage_outputs(result TriageResult, out_dir string) ! {
 		spoliation_detected: result.spoliation_detected
 		output_hashes:       []ArtifactHash{}
 	}
-	os.write_file(os.join_path(out_dir, 'evidence_manifest.json'), json.encode_pretty(manifest))!
+	os.write_file(os.join_path(out_dir, 'evidence_manifest.json'), vjson_scalar.encode_pretty(manifest))!
 	output_hashes := hash_tree(out_dir)!.filter(!it.path.ends_with('evidence_manifest.json'))
 	final_manifest := EvidenceManifest{
 		...manifest
 		output_hashes: output_hashes
 	}
 	os.write_file(os.join_path(out_dir, 'evidence_manifest.json'),
-		json.encode_pretty(final_manifest))!
+		vjson_scalar.encode_pretty(final_manifest))!
 }
 
 pub fn triage_markdown(result TriageResult) string {
@@ -76,7 +76,7 @@ pub fn triage_markdown(result TriageResult) string {
 fn execution_log_jsonl(calls []ToolCall) string {
 	mut lines := []string{}
 	for call in calls {
-		lines << json.encode(call)
+		lines << vjson_scalar.encode_compact(call)
 	}
 	return lines.join('\n') + '\n'
 }

@@ -1,6 +1,7 @@
 module find_evil_sans_agentic_ir
 
-import json
+import json2
+import vjson_scalar
 import os
 
 pub fn score_accuracy(case_dir string, run_dir string) !AccuracyReport {
@@ -50,7 +51,7 @@ pub fn write_accuracy_report(report AccuracyReport, output string) ! {
 	if dir != '.' && dir != '' {
 		os.mkdir_all(dir)!
 	}
-	os.write_file(output, json.encode_pretty(report))!
+	os.write_file(output, vjson_scalar.encode_pretty(report))!
 	md_path := output.all_before_last('.') + '.md'
 	os.write_file(md_path, accuracy_markdown(report))!
 }
@@ -81,7 +82,7 @@ pub fn accuracy_markdown(report AccuracyReport) string {
 
 fn read_ground_truth(case_dir string) !GroundTruth {
 	path := os.join_path(case_dir, 'ground_truth.json')
-	return json.decode(GroundTruth, os.read_file(path)!)!
+	return json2.decode[GroundTruth](os.read_file(path)!)!
 }
 
 fn read_case_id(case_dir string) string {
@@ -94,7 +95,7 @@ fn read_case_id(case_dir string) string {
 
 fn read_triage_result(run_dir string) !TriageResult {
 	path := os.join_path(run_dir, 'report.json')
-	return json.decode(TriageResult, os.read_file(path)!)!
+	return json2.decode[TriageResult](os.read_file(path)!)!
 }
 
 fn pct(numerator int, denominator int) f64 {
